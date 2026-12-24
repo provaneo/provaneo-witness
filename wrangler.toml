@@ -1,0 +1,28 @@
+# Deploying this to your own Cloudflare account is the intended use. Nothing here binds
+# to anybody else's resources: the database id below is yours to fill in.
+name = "provaneo-witness"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Its own worker and its own database. The witness holds the one key a tenant must not
+# have, so it shares nothing with the collector, which holds receipts, or with the worker
+# that serves provaneo.com. A fault in either cannot reach this key.
+[[d1_databases]]
+binding = "DB"
+database_name = "provaneo-witness"
+database_id = "put-your-own-database-id-here"   # from `wrangler d1 create provaneo-witness`
+
+[[ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "2002"
+  [ratelimits.simple]
+  limit = 600
+  period = 60
+
+[vars]
+WITNESS_KEY_ID = "provaneo-witness/2026"
+
+# Secrets, set with `wrangler secret put` or in the dashboard, never in this file:
+#   WITNESS_PRIVATE_KEY_JWK  the P-256 private key, as a JWK
+#   SUBMIT_TOKEN             the bearer token a recorder presents to anchor

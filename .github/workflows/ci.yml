@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      # The canonicalisation test carries bytes taken from the Rust reader. If it fails,
+      # this service is signing something the reader cannot check, which is worse than
+      # not signing at all.
+      - run: node --test test/jcs.test.mjs
+
+      # The HTTP suite needs a running instance and two submit tokens, so it is not run
+      # here. Said plainly rather than left for a reader to infer from a short job: what
+      # this workflow proves is the canonical form, and nothing else.
+      - name: Check every source file parses
+        run: for f in src/*.js; do node --check "$f"; done

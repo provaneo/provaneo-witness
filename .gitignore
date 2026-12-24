@@ -1,0 +1,10 @@
+# Never committed: the witness key is the one thing that makes this service worth having.
+.dev.vars
+*.token
+# A token written to a temporary name is still a token. The deployment wrote one as
+# st.tmp before this line existed, which is exactly how a secret reaches a repository.
+*.tmp
+*-key.json
+witness-test-key.json
+.wrangler/
+node_modules/
