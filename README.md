@@ -1,9 +1,10 @@
 # provaneo-witness
 
-A small service that countersigns a tenant's checkpoints, and refuses to countersign a
-second, different history for a stretch it has already covered.
+A countersigning witness for a tamper-evident agent audit trail. It stamps a tenant's
+checkpoints with its own key and its own clock, and refuses to countersign a second,
+different history for a stretch it has already covered.
 
-## Why it exists
+## Why it exists: a signature cannot be used against the key holder
 
 A recorder signs each receipt with a key the tenant holds. That key proves who wrote a
 record and that nobody else has altered it. It proves nothing about the one party it
@@ -19,7 +20,7 @@ range it has already covered. A rewritten receipt stops matching the root that w
 witnessed, and a reader who fetches the checkpoint from here, rather than from the tenant,
 sees that at once.
 
-## What it receives
+## What it receives, and what never leaves the customer's machine
 
 Five values: a log name, a 32-byte root, the number of leaves, and the two sequence
 numbers the batch covers. No receipt, no tool, no argument, no person, no tenant
