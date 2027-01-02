@@ -138,18 +138,72 @@ the witness a single point of trust and of failure at the same time.
 
 ## Testing
 
+The canonicalisation test needs nothing but Node, and there is no dependency to install
+because this service has none:
+
 ```
 node --test test/jcs.test.mjs
-
-wrangler dev --local --port 8787
-WITNESS_URL=http://127.0.0.1:8787 \
-  WITNESS_TOKEN=<one of them> WITNESS_TOKEN_TWO=<another> \
-  node --test test/witness.test.mjs
 ```
 
 The canonicalisation test carries bytes taken from the Rust reader. If that test fails,
 this service is signing something the reader cannot check, which is worse than not signing
 at all.
+
+The HTTP suite needs a running instance, and that takes three things the suite cannot
+supply for itself: `wrangler`, a local database with the schema in it, and a key and
+tokens for local development. Each step below is needed on a fresh clone, and the suite
+fails every case without it.
+
+`wrangler` comes from npm. Install it, or write `npx wrangler` wherever the commands
+below say `wrangler`:
+
+```
+npm install -g wrangler
+```
+
+The local instance keeps its own database, which has nothing to do with any database you
+have deployed and starts out empty. So the schema goes in with `--local`, where a
+deployment used `--remote`:
+
+```
+wrangler d1 execute provaneo-witness --file=schema.sql --local
+```
+
+`wrangler secret put` sets a secret on a deployed Worker, and `wrangler dev` does not read
+those. Local development reads `.dev.vars`, so the key from the snippet above goes there,
+together with the tokens you want the suite to present. Two, separated by a comma,
+because one of the cases checks that a log stays with the submitter that claimed it.
+`.dev.vars` is in `.gitignore` and belongs nowhere else:
+
+```
+KEY=$(node -e 'const{webcrypto:c}=require("crypto");(async()=>{
+  const k=await c.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign"]);
+  const j=await c.subtle.exportKey("jwk",k.privateKey);
+  console.log(JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d}));})()')
+printf 'WITNESS_PRIVATE_KEY_JWK=%s\nSUBMIT_TOKEN=tokenone,tokentwo\n' "$KEY" > .dev.vars
+```
+
+A key made here signs test checkpoints and nothing else, so it can be thrown away with
+the database.
+
+Then the instance in one terminal:
+
+```
+wrangler dev --local --port 8787
+```
+
+and the suite in another:
+
+```
+WITNESS_URL=http://127.0.0.1:8787 \
+  WITNESS_TOKEN=tokenone WITNESS_TOKEN_TWO=tokentwo \
+  node --test test/witness.test.mjs
+```
+
+If every case fails at once, ask the instance what it thinks it has:
+`curl http://127.0.0.1:8787/v1/health`. An answer of `"configured": false` means
+`.dev.vars` was not read, and an answer of `"configured": true` with the cases still
+failing means the schema is not in the local database.
 
 ## What it is not
 
